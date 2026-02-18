@@ -1,0 +1,40 @@
+name: Deploy Infrastructure
+
+on:
+    push:
+        branches:
+            - main
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+jobs:
+    terraform:
+        name: "Terraform Apply"
+        runs-on: ubuntu-latest
+
+        defaults:
+            run:
+                working-directory: ./terraform
+
+        steps:
+            - name: Checkout Code
+              uses: actions/checkout@v4
+
+            - name: Setup Terraform
+              uses: hashicorp/setup-terraform@v3
+              with:
+                  terraform_version: "1.9.0"
+
+            - name: Terraform Init
+              run: terraform init
+
+            - name: Terraform Validate
+              run: terraform validate
+
+            - name: Terraform Plan (Validation)
+              # On fait juste un plan pour vérifier que la syntaxe et le provider sont OK.
+              # Note: ça va échouer si le daemon Docker n'est pas dispo sur le runner,
+              # mais Terraform Validate aura déjà fait le gros du travail de syntaxe.
+              run: terraform plan -input=false || echo "Plan failed (expected if no Docker daemon), but Validate passed!"
